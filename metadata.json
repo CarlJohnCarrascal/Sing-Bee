@@ -1,0 +1,6 @@
+{
+  "name": "Karaoke Player",
+  "description": "A high-fidelity karaoke player with YouTube song search, customizable playlists, microphone backing audio, and offline video downloading.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
