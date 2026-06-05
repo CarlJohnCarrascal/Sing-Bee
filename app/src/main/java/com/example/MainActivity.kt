@@ -3,6 +3,7 @@ package com.example
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
@@ -61,6 +62,7 @@ import com.example.ui.theme.SophisticatedOnBackground
 import com.example.ui.theme.SophisticatedTextSecondary
 import com.example.ui.theme.SophisticatedOutline
 import com.example.ui.theme.SophisticatedItemBg
+import com.example.ui.theme.SophisticatedSurfaceVariant
 import com.example.ui.theme.SophisticatedGreenStatus
 import com.example.ui.theme.SophisticatedGold
 import com.example.ui.theme.SophisticatedPink
@@ -1234,6 +1236,7 @@ fun KaraokeStage(
     viewModel: KaraokeViewModel,
     onClose: () -> Unit
 ) {
+    val context = LocalContext.current
     var isPlaying by remember { mutableStateOf(true) }
     var runningTimeMs by remember { mutableStateOf(0) }
     val lyricLines = remember(song.lyrics) { parseLyrics(song.lyrics) }
@@ -1331,12 +1334,64 @@ fun KaraokeStage(
                 }
             } else {
                 // Online WebView YouTube stream player
-                YouTubeWebPlayer(
-                    videoId = song.youtubeVideoId ?: "fJ9rUzIMcZQ",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                    ) {
+                        YouTubeWebPlayer(
+                            videoId = song.youtubeVideoId ?: "fJ9rUzIMcZQ",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Playback issues? Try external player:",
+                            color = Color.White.copy(alpha = 0.5f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Button(
+                            onClick = {
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://www.youtube.com/watch?v=${song.youtubeVideoId ?: "fJ9rUzIMcZQ"}")
+                                )
+                                context.startActivity(intent)
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SophisticatedSurfaceVariant,
+                                contentColor = NeonCyan
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.OpenInNew,
+                                contentDescription = "Open in YT",
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                "Open YouTube",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
             }
 
             // Real-Time Pitch, Vocal, and Sync panel
@@ -1372,7 +1427,12 @@ fun YouTubeWebPlayer(videoId: String, modifier: Modifier = Modifier) {
                 settings.javaScriptEnabled = true
                 settings.mediaPlaybackRequiresUserGesture = false
                 settings.domStorageEnabled = true
+                settings.databaseEnabled = true
+                settings.useWideViewPort = true
+                settings.loadWithOverviewMode = true
+                settings.userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
                 webChromeClient = WebChromeClient()
+                requestFocus()
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
                         return false
@@ -1410,8 +1470,16 @@ fun YouTubeWebPlayer(videoId: String, modifier: Modifier = Modifier) {
                                         'controls': 1,
                                         'rel': 0,
                                         'modestbranding': 1
+                                    },
+                                    events: {
+                                        'onReady': onPlayerReady
                                     }
                                 });
+                            }
+                            function onPlayerReady(event) {
+                                event.target.unMute();
+                                event.target.setVolume(100);
+                                event.target.playVideo();
                             }
                         </script>
                     </body>
